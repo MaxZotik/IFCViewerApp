@@ -1,0 +1,31 @@
+# Generated build and publication output
+**/bin/
+**/obj/
+artifacts/
+publish/
+
+# IDE and user-specific settings
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VC.db
+
+# Runtime data and local building models
+**/Logs/
+*.log
+*.ifc
+*.ifczip
+*.ifcxml
+*.xbim
+
+# Local credentials and OS files
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+Thumbs.db
+.DS_Store

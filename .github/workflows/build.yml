@@ -1,0 +1,24 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Restore locked dependencies
+        run: dotnet restore IFCViewerApp.sln --locked-mode
+      - name: Build Release
+        run: dotnet build IFCViewerApp.sln -c Release --no-restore
+      - name: Publish Windows x64
+        run: dotnet publish IFCViewerApp.csproj -c Release --no-restore --self-contained false -o artifacts/app

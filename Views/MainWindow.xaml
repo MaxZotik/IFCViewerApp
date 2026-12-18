@@ -1,0 +1,107 @@
+<Window x:Class="IFCViewerApp.Views.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:IFCViewerApp.ViewModels" xmlns:views="clr-namespace:IFCViewerApp.Views"
+        Title="{Binding Title}" Width="1500" Height="940" MinWidth="1050" MinHeight="650" Background="#F4F7FA" FontFamily="Segoe UI" FontSize="13" WindowStartupLocation="CenterScreen">
+    <Window.InputBindings><KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenCommand}"/><KeyBinding Key="F" Command="{Binding FitCommand}"/></Window.InputBindings>
+    <!-- DataContext назначается в конструкторе окна. Команды и данные приходят из MainViewModel.
+         DockPanel закрепляет панели управления и статус, а последний Grid занимает остаток. -->
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#132C43" Padding="22,16">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="IFC STUDIO" Foreground="White" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Обзор модели · Геометрия · Свойства" Foreground="#AFC5D8" Margin="0,5,0,0"/></StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Открыть IFC…" Command="{Binding OpenCommand}" Background="#35C8B5" BorderThickness="0" FontWeight="SemiBold" ToolTip="Ctrl+O"/>
+                    <Button Content="Вписать модель" Command="{Binding FitCommand}" ToolTip="F"/>
+                    <Button Content="Изолировать" Command="{Binding IsolateCommand}"/>
+                    <Button Content="Показать всё" Command="{Binding ShowAllCommand}" Margin="0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <!-- Переключатели остаются доступными даже при скрытии обеих боковых панелей.
+             TwoWay передаёт изменения флажков обратно во ViewModel. -->
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="#DCE4ED" BorderThickness="0,0,0,1" Padding="22,9">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Панели:" Foreground="#60788F" Margin="0,0,18,0"/>
+                <CheckBox Content="Структура модели" IsChecked="{Binding IsStructureVisible, Mode=TwoWay}" Margin="0,0,24,0" VerticalContentAlignment="Center" ToolTip="Показать или скрыть дерево модели"/>
+                <CheckBox Content="Инспектор объекта" IsChecked="{Binding IsInspectorVisible, Mode=TwoWay}" VerticalContentAlignment="Center" ToolTip="Показать или скрыть атрибуты объекта"/>
+            </StackPanel>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Background="White" BorderBrush="#DCE4ED" BorderThickness="0,1,0,0" Padding="16,10">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis"/><TextBlock Grid.Column="1" Text="{Binding ModelSummary}" Foreground="#60788F" Margin="15,0,0,0"/>
+            </Grid>
+        </Border>
+        <!-- Ошибки и предупреждения можно выделять и копировать. Пустое сообщение скрывает блок. -->
+        <Border DockPanel.Dock="Top" Background="#FFF0D7" Padding="14,8">
+            <Border.Style><Style TargetType="Border"><Setter Property="Visibility" Value="Visible"/><Style.Triggers><DataTrigger Binding="{Binding Error}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Border.Style>
+            <TextBox Text="{Binding Error, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent" MaxHeight="100" VerticalScrollBarVisibility="Auto"/>
+        </Border>
+        <!-- Пять столбцов: дерево, разделитель, сцена, разделитель, инспектор.
+             Звёздочная ширина сцены получает место, освобождённое скрытыми панелями.
+             ColumnVisibility сохраняет размеры столбцов, а Visibility скрывает их содержимое. -->
+        <Grid Margin="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" MinWidth="200" views:ColumnVisibility.IsVisible="{Binding IsStructureVisible}"/>
+                <ColumnDefinition Width="6" views:ColumnVisibility.IsVisible="{Binding IsStructureVisible}"/>
+                <ColumnDefinition Width="*" MinWidth="300"/>
+                <ColumnDefinition Width="6" views:ColumnVisibility.IsVisible="{Binding IsInspectorVisible}"/>
+                <ColumnDefinition Width="370" MinWidth="280" views:ColumnVisibility.IsVisible="{Binding IsInspectorVisible}"/>
+            </Grid.ColumnDefinitions>
+            <Border Background="White" BorderBrush="#DAE3EC" BorderThickness="1" Visibility="{Binding IsStructureVisible, Converter={StaticResource BoolVisibility}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="16"><TextBlock Text="СТРУКТУРА МОДЕЛИ" FontWeight="SemiBold" Foreground="#29465E"/><TextBlock Text="Проект / Площадка / Здание / Этаж" Foreground="#72869A" FontSize="11" Margin="0,6,0,0"/></StackPanel>
+                    <TreeView x:Name="StructureTree" ItemsSource="{Binding Roots}" SelectedItemChanged="TreeSelectionChanged" BorderThickness="0" Padding="6" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                        <!-- Флаги узла синхронизируют пользовательское раскрытие и программный
+                             выбор из 3D. HierarchicalDataTemplate рекурсивно отображает Children. -->
+                        <TreeView.ItemContainerStyle><Style TargetType="TreeViewItem">
+                            <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/><Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+                            <Setter Property="Padding" Value="2,4"/><EventSetter Event="Selected" Handler="TreeItemSelected"/>
+                        </Style></TreeView.ItemContainerStyle>
+                        <TreeView.ItemTemplate><HierarchicalDataTemplate DataType="{x:Type vm:TreeNodeViewModel}" ItemsSource="{Binding Children}"><TextBlock Text="{Binding Title}" ToolTip="{Binding Type}"/></HierarchicalDataTemplate></TreeView.ItemTemplate>
+                    </TreeView>
+                </DockPanel>
+            </Border>
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" Visibility="{Binding IsStructureVisible, Converter={StaticResource BoolVisibility}}"/>
+            <!-- Оверлеи расположены поверх 3D. Информационные подписи не перехватывают мышь;
+                 блок загрузки перехватывает её и предоставляет кнопку отмены. -->
+            <Grid Grid.Column="2">
+                <views:ModelViewport x:Name="Viewport" Model="{Binding Model}" SelectedLabel="{Binding SelectedLabel}" IsIsolated="{Binding IsIsolated}" FitRevision="{Binding FitRevision}"/>
+                <Border VerticalAlignment="Top" HorizontalAlignment="Left" Margin="16" Padding="12,7" Background="#DDFFFFFF" IsHitTestVisible="False">
+                    <StackPanel><TextBlock Text="3D / ПЕРСПЕКТИВА" Foreground="#36516A" FontWeight="SemiBold"/><TextBlock Text="Изоляция включена" Foreground="#B97614" Visibility="{Binding IsIsolated, Converter={StaticResource BoolVisibility}}"/></StackPanel>
+                </Border>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                    <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Model}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+                    <TextBlock Text="Ваша модель — в деталях" FontSize="25" Foreground="#34516A" HorizontalAlignment="Center"/><TextBlock Text="Откройте IFC для просмотра геометрии и данных" Foreground="#71879A" Margin="0,10"/>
+                </StackPanel>
+                <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="12" Padding="12,8" Background="#EFFFFFFF" IsHitTestVisible="False"><TextBlock Text="ЛКМ — вращение / выбор   ·   ПКМ — панорама   ·   Колесо — зум" Foreground="#486278" FontSize="11" TextWrapping="Wrap"/></Border>
+                <Border Background="#DCEDF3F8" Visibility="{Binding IsBusy, Converter={StaticResource BoolVisibility}}">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="320">
+                        <TextBlock Text="{Binding Status}" HorizontalAlignment="Center" Margin="0,0,0,16" TextWrapping="Wrap"/>
+                        <!-- OneWay обязателен: Progress обновляет ViewModel, его setter закрыт. -->
+                        <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="100" Height="6"/>
+                        <Button Content="Отменить загрузку" Command="{Binding CancelCommand}" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <GridSplitter Grid.Column="3" Width="6" HorizontalAlignment="Stretch" Background="Transparent" Visibility="{Binding IsInspectorVisible, Converter={StaticResource BoolVisibility}}"/>
+            <Border Grid.Column="4" Background="White" BorderBrush="#DAE3EC" BorderThickness="1" Visibility="{Binding IsInspectorVisible, Converter={StaticResource BoolVisibility}}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="16"><TextBlock Text="ИНСПЕКТОР ОБЪЕКТА" Foreground="#29465E" FontWeight="SemiBold"/><TextBlock Text="{Binding SelectionTitle}" Margin="0,8,0,0" FontSize="16" TextWrapping="Wrap"/></StackPanel>
+                    <!-- Инспектор привязан к Selected: дерево и 3D обновляют один источник.
+                         Каждая группа свойств получает собственный DataContext через ItemTemplate. -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="12,0,12,12">
+                            <Expander Header="Базовые атрибуты"><DataGrid ItemsSource="{Binding Selected.Attributes}"><DataGrid.Columns><DataGridTextColumn Header="Атрибут" Binding="{Binding Name}" Width="110"/><DataGridTextColumn Header="Значение" Binding="{Binding Value}" Width="*"/></DataGrid.Columns></DataGrid></Expander>
+                            <TextBlock Text="НАБОРЫ СВОЙСТВ" Foreground="#60788F" Margin="4,10" FontWeight="SemiBold"/>
+                            <ItemsControl ItemsSource="{Binding Selected.PropertySets}"><ItemsControl.ItemTemplate><DataTemplate>
+                                <Expander Header="{Binding Name}"><DataGrid ItemsSource="{Binding Properties}"><DataGrid.Columns>
+                                    <DataGridTextColumn Header="Свойство" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Значение" Binding="{Binding Value}" Width="*"/><DataGridTextColumn Header="Ед." Binding="{Binding Unit}" Width="80"/>
+                                </DataGrid.Columns></DataGrid></Expander>
+                            </DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+                            <Expander Header="Материалы" Margin="0,14,0,0"><ItemsControl ItemsSource="{Binding Selected.Materials}"><ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" Padding="8" TextWrapping="Wrap" Background="#F4F7FA" Margin="0,2"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl></Expander>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

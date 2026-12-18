@@ -1,0 +1,21 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.37614.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IFCViewerApp", "IFCViewerApp.csproj", "{6AB86C07-BD18-4BA2-9F68-22E827D2E597}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6AB86C07-BD18-4BA2-9F68-22E827D2E597}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{6AB86C07-BD18-4BA2-9F68-22E827D2E597}.Debug|x64.Build.0 = Debug|Any CPU
+		{6AB86C07-BD18-4BA2-9F68-22E827D2E597}.Release|x64.ActiveCfg = Release|Any CPU
+		{6AB86C07-BD18-4BA2-9F68-22E827D2E597}.Release|x64.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

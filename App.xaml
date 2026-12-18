@@ -1,0 +1,28 @@
+<Application x:Class="IFCViewerApp.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Общие ресурсы доступны всем окнам. Неявные стили применяются по типу контрола. -->
+    <Application.Resources>
+        <!-- false превращается в Collapsed: скрытый элемент не занимает место в разметке. -->
+        <BooleanToVisibilityConverter x:Key="BoolVisibility"/>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Background" Value="#EDF2F7"/><Setter Property="Foreground" Value="#19334D"/>
+            <Setter Property="BorderBrush" Value="#CFD9E4"/><Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <!-- Инспектор предназначен только для чтения; столбцы задаются явно в шаблонах. -->
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/><Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="CanUserAddRows" Value="False"/><Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HorizontalGridLinesBrush" Value="#E7EDF3"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="RowBackground" Value="White"/>
+            <Setter Property="AlternatingRowBackground" Value="#F5F8FB"/>
+            <Setter Property="MinRowHeight" Value="28"/>
+        </Style>
+        <!-- Подсказка раскрывает полный текст, если значение обрезано шириной столбца. -->
+        <Style TargetType="DataGridCell">
+            <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Content.Text}"/>
+        </Style>
+        <Style TargetType="Expander">
+            <Setter Property="IsExpanded" Value="True"/><Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+    </Application.Resources>
+</Application>
